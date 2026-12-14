@@ -46,6 +46,10 @@ class Tests
         Expect("корень из отрицательного", delegate { Eval.Evaluate("sqrt(-1)"); });
         Expect("логарифм нуля", delegate { Eval.Evaluate("ln(0)"); });
         Expect("переполнение в выражении", delegate { Eval.Evaluate("9999999999+1"); });
+        Check("корень Ньютона sqrt(2)", Eq("sqrt(2)", 1.41421356237));
+        Check("синус ряда sin(pi/6)", Eq("sin(0.523598775598299)", 0.5));
+        Check("логарифм ряда ln(e)", Eq("ln(2.718281828459045)", 1));
+        Check("целая степень 2^10", Eq("2^10", 1024));
 
         Console.WriteLine("PASSED " + passed);
         Console.WriteLine("FAILED " + failed);
@@ -59,7 +63,7 @@ class Tests
 
     static bool Near(double actual, double expected)
     {
-        return Math.Abs(actual - expected) < 1e-8;
+        return Num.Abs(actual - expected) < 1e-8;
     }
 
     static void Check(string name, bool ok)

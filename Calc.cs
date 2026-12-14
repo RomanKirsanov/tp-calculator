@@ -29,7 +29,7 @@ public static class Calc
 
     public static double Fit(double value)
     {
-        if (double.IsNaN(value) || double.IsInfinity(value) || Math.Abs(value) >= Limit)
+        if (Num.IsBad(value) || Num.Abs(value) >= Limit)
             throw new OverflowException("Превышено 10 знаков.");
         return value;
     }

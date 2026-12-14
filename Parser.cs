@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 
 // Выражение разбирается рекурсивным спуском.
 // Приоритет снизу вверх: + и -, затем * и /, затем степень справа налево,
@@ -13,7 +12,7 @@ public sealed class ExpressionEvaluator
     {
         if (expression == null)
             throw new ArgumentException("Пустое выражение.");
-        s = expression.Replace(',', '.');
+        s = Dots(expression);
         i = 0;
         Skip();
         if (i >= s.Length)
@@ -78,7 +77,7 @@ public sealed class ExpressionEvaluator
         if (!Peek('^')) return left;
         i++;
         double right = ParseUnary();
-        return Math.Pow(left, right);
+        return Num.Pow(left, right);
     }
 
     double ParsePrimary()
@@ -94,36 +93,33 @@ public sealed class ExpressionEvaluator
             Expect(')');
             return inner;
         }
-        if (char.IsLetter(s[i]))
+        if (IsLetter(s[i]))
             return ParseFunction();
-        if (char.IsDigit(s[i]) || Peek('.'))
+        if (IsDigit(s[i]) || Peek('.'))
             return ReadNumber();
         throw new ArgumentException("Ожидалось число или скобка.");
     }
 
     double ParseFunction()
     {
-        int start = i;
-        while (i < s.Length && char.IsLetter(s[i])) i++;
-        string name = s.Substring(start, i - start).ToLowerInvariant();
+        string name = "";
+        while (i < s.Length && IsLetter(s[i]))
+        {
+            char ch = s[i];
+            if (ch >= 'A' && ch <= 'Z') ch = (char)(ch - 'A' + 'a');
+            name += ch;
+            i++;
+        }
         Skip();
         Expect('(');
         double arg = ParseAdd();
         Skip();
         Expect(')');
-        if (name == "sqrt")
-        {
-            if (arg < 0) throw new ArgumentException("Корень из отрицательного числа.");
-            return Math.Sqrt(arg);
-        }
-        if (name == "abs") return Math.Abs(arg);
-        if (name == "sin") return Math.Sin(arg);
-        if (name == "cos") return Math.Cos(arg);
-        if (name == "ln")
-        {
-            if (arg <= 0) throw new ArgumentException("Логарифм определен для положительных чисел.");
-            return Math.Log(arg);
-        }
+        if (name == "sqrt") return Num.Sqrt(arg);
+        if (name == "abs") return Num.Abs(arg);
+        if (name == "sin") return Num.Sin(arg);
+        if (name == "cos") return Num.Cos(arg);
+        if (name == "ln") return Num.Ln(arg);
         throw new ArgumentException("Неизвестная функция " + name + ".");
     }
 
@@ -131,19 +127,47 @@ public sealed class ExpressionEvaluator
     {
         int start = i;
         bool dot = false;
-        while (i < s.Length && (char.IsDigit(s[i]) || (s[i] == '.' && !dot)))
+        while (i < s.Length && (IsDigit(s[i]) || (s[i] == '.' && !dot)))
         {
             if (s[i] == '.') dot = true;
             i++;
         }
         if (start == i || (dot && i == start + 1))
             throw new ArgumentException("Некорректное число.");
-        return double.Parse(s.Substring(start, i - start), CultureInfo.InvariantCulture);
+        string token = "";
+        for (int k = start; k < i; k++) token += s[k];
+        return Num.Parse(token);
+    }
+
+    static string Dots(string expression)
+    {
+        string result = "";
+        for (int k = 0; k < expression.Length; k++)
+        {
+            char ch = expression[k];
+            result += ch == ',' ? '.' : ch;
+        }
+        return result;
+    }
+
+    static bool IsLetter(char ch)
+    {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    }
+
+    static bool IsDigit(char ch)
+    {
+        return ch >= '0' && ch <= '9';
+    }
+
+    static bool IsSpace(char ch)
+    {
+        return ch == ' ' || ch == '\t';
     }
 
     void Skip()
     {
-        while (i < s.Length && char.IsWhiteSpace(s[i])) i++;
+        while (i < s.Length && IsSpace(s[i])) i++;
     }
 
     bool Peek(char c)
